@@ -189,6 +189,7 @@ export function RouterBuilder({ data, initial }) {
             onChange={(target) => choose({ target })}
           />
         </div>
+        <PrivateRoutes routes={result.privateRoutes} pack={data.packs[sel.pack]} />
         <ol className="space-y-4">
           {steps.map((step, i) => <Step key={step.id} n={i + 1} step={step} data={data} sel={sel} dm={dm} hw={hw} state={state} />)}
         </ol>
@@ -334,6 +335,44 @@ function Recommendations({ rows, hw, pack }) {
       </table>
     </div>
   );
+}
+
+// Where the style recommends sending private requests, shown before the first command to copy.
+function PrivateRoutes({ routes, pack }) {
+  if (!routes.length) return null;
+  return (
+    <div className="rounded-xl border border-border p-3.5 mb-4 text-[13px]">
+      <h3 className="font-semibold mb-2">Where {pack?.title} recommends sending private instructions</h3>
+      <dl className="space-y-2">
+        {routes.map((route) => (
+          <div key={route.name}>
+            <dt className="font-mono text-[12px] font-semibold">{route.name}</dt>
+            {route.models.map((m, i) => (
+              <dd key={m.id} className="break-words">
+                {i === 0 ? "Primary" : "Fallback"}: <span className="font-mono text-[12px]">{m.hfId || m.id}</span>
+                <span className="text-muted-foreground"> · {destinationText(m)}</span>
+              </dd>
+            ))}
+            {route.models.length === 1 && <dd>No fallback recommended.</dd>}
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-muted-foreground">
+        These are recommendations. The models you bind to these two routes, fallbacks included, decide where their requests go.
+        Session titles and compactions of a private chat have their own routes: matching title requests use the free-tier pool,
+        and compactions, which carry the conversation,
+        start on the fast level. Either can be hosted, first choice included: under Closed Models both are. Check those bindings too. A later turn
+        that is not private can reach the strong or max level with the earlier conversation, if it is hard or asks for a better answer.
+      </p>
+    </div>
+  );
+}
+
+function destinationText(m) {
+  if (m.destination === "hosted") return `Hosted by ${providerTitle(m.provider)}: these requests leave your machines`;
+  if (m.destination === "self-run") return "vLLM server you connect: stays local only if you run it locally";
+  if (m.provider) return `Provider ${providerTitle(m.provider)}: check where it runs before sending private data`;
+  return "Unresolved: this style does not say where it runs";
 }
 
 const PROVIDERS = { anthropic: "Anthropic", openai: "OpenAI", gemini: "Gemini", vllm: "vLLM" };

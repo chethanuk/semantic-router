@@ -57,7 +57,7 @@ var builtinPresets = []PresetInfo{
 	{
 		ID:        "private-assistant",
 		Label:     "Private Assistant",
-		Summary:   "Personal AI and on-prem teams: everyday and private work stays on the local levels, and only hard or failed work climbs to the strong ones, local or in the cloud.",
+		Summary:   "Personal AI and on-prem teams: everyday and private work stays on the lower levels, and only hard or failed work climbs to the strong ones, local or in the cloud.",
 		Models:    openWeightsModels,
 		RecipeURL: "https://recipes.vllm-sr.ai/configs/private-assistant.yaml",
 	},

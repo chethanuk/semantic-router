@@ -49,7 +49,7 @@ decisions:
     - private-cue
     systemone:
     - complexity:hard
-  objective: Hard work on private data stays on the local levels, at its strongest.
+  objective: Hard work on private data stays on the lower levels, at its strongest.
   variants:
   - id: private_hard
     messages:
@@ -68,7 +68,7 @@ decisions:
     - private-cue
     systemone:
     - private
-  objective: Personal or confidential data stays on the local levels.
+  objective: Personal or confidential data stays on the lower levels.
   variants:
   - id: private_personal_data
     messages:

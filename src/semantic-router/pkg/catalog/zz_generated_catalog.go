@@ -193835,7 +193835,7 @@ const builtInCatalogJSON = `{
         "tools",
         "multimodal"
       ],
-      "description": "Personal AI and on-prem teams: everyday and private work stays on the local levels, and only hard or failed work climbs to the strong ones, local or in the cloud.",
+      "description": "Personal AI and on-prem teams: everyday and private work stays on the lower levels, and only hard or failed work climbs to the strong ones, local or in the cloud.",
       "display_name": "Private Assistant",
       "distribution": {
         "source": "https://github.com/vllm-project/semantic-router/tree/main/recipes/routing/private-assistant",
@@ -194007,7 +194007,7 @@ const builtInCatalogJSON = `{
         "sovereign"
       ],
       "verification": {
-        "asset_sha256": "sha256:717c43b810082f7107723cbf82c347eaa91b9137de9fed43c52838804d99b027",
+        "asset_sha256": "sha256:cde0ddf777f0358764e011b0f47661bcf44997d58561e0d9dee09b73b86e61b1",
         "authority": "vllm-sr-maintainers",
         "status": "claimed"
       }

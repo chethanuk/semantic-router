@@ -21,7 +21,7 @@ ENTRYPOINT {
 # RECIPE private-assistant
 # =============================================================================
 
-RECIPE private-assistant (description = "Sovereign by default: simple, everyday and private work runs on the free, fast and general levels, and only work that is hard, or that an answer there failed, climbs to the strong and max levels, which can be cloud models. A private instruction, or one that follows a private one, never leaves the lower levels.") {
+RECIPE private-assistant (description = "Open Weights recommends vLLM models for every level. The private and private-hard routes start on general. Session titles and compactions can match earlier routes. A later turn the Router reads as non-private can carry earlier conversation to a hosted endpoint.") {
   # =============================================================================
   # SIGNALS
   # =============================================================================
@@ -219,7 +219,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
           "google/gemma-4-26b-a4b-it" (reasoning = true)
   }
 
-  ROUTE private-hard (description = "Hard private work: the local levels' top step", on_unknown = "match") {
+  ROUTE private-hard (description = "Hard private work: the lower levels' top step", on_unknown = "match") {
     PRIORITY 310
     WHEN (systemone("private") OR keyword("private-cue")) AND systemone("complexity", label: "hard")
     MODEL "zai/glm-5.3-flash" (reasoning = true, effort = "high"),
@@ -229,7 +229,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE private (description = "Private work: it stays on the local levels", on_unknown = "match") {
+  ROUTE private (description = "Private work: it stays on the lower levels", on_unknown = "match") {
     PRIORITY 300
     WHEN (systemone("private") OR keyword("private-cue"))
     MODEL "zai/glm-5.3-flash" (reasoning = true, effort = "low"),
@@ -415,7 +415,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE plan-hard (description = "Hard planning and design, in the cloud", on_unknown = "no_match") {
+  ROUTE plan-hard (description = "Hard planning and design, on the strong level", on_unknown = "no_match") {
     PRIORITY 210
     WHEN systemone("role", label: "plan") AND systemone("complexity", label: "hard")
     MODEL "deepseek/deepseek-v4.1-flash" (reasoning = true, effort = "high"),
@@ -425,7 +425,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE plan (description = "Planning and design, on the local levels", on_unknown = "no_match") {
+  ROUTE plan (description = "Planning and design, on the general level", on_unknown = "no_match") {
     PRIORITY 200
     WHEN systemone("role", label: "plan")
     MODEL "zai/glm-5.3-flash" (reasoning = true, effort = "high"),
@@ -435,7 +435,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE review-hard (description = "Hard reviews and judgement, in the cloud", on_unknown = "no_match") {
+  ROUTE review-hard (description = "Hard reviews and judgement, on the strong level", on_unknown = "no_match") {
     PRIORITY 190
     WHEN systemone("role", label: "judge") AND systemone("complexity", label: "hard")
     MODEL "deepseek/deepseek-v4.1-flash" (reasoning = true, effort = "high"),
@@ -445,7 +445,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE review (description = "Reviews and judgement, on the local levels", on_unknown = "no_match") {
+  ROUTE review (description = "Reviews and judgement, on the general level", on_unknown = "no_match") {
     PRIORITY 180
     WHEN systemone("role", label: "judge")
     MODEL "zai/glm-5.3-flash" (reasoning = true, effort = "high"),
@@ -455,7 +455,7 @@ RECIPE private-assistant (description = "Sovereign by default: simple, everyday 
     }
   }
 
-  ROUTE implement-hard (description = "Hard implementation, in the cloud", on_unknown = "no_match") {
+  ROUTE implement-hard (description = "Hard implementation, on the strong level", on_unknown = "no_match") {
     PRIORITY 170
     WHEN systemone("role", label: "work") AND systemone("complexity", label: "hard")
     MODEL "deepseek/deepseek-v4.1-flash" (reasoning = true, effort = "low"),

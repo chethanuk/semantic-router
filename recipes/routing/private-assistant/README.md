@@ -2,12 +2,9 @@
 
 ## Overview
 
-Personal AI and on-prem teams: everyday and private work stays on the local levels, and only hard or failed work climbs
-to the strong ones, local or in the cloud.
-
-Sovereign by default: simple, everyday and private work runs on the free, fast and general levels, and only work that
-is hard, or that an answer there failed, climbs to the strong and max levels, which can be cloud models. A private
-instruction, or one that follows a private one, never leaves the lower levels.
+Open Weights recommends vLLM models for every level. The private and private-hard routes start on general.
+Session titles and compactions can match earlier routes. A later turn the Router reads as non-private can
+carry earlier conversation to a hosted endpoint.
 
 ## Model details
 
@@ -30,8 +27,8 @@ and Antigravity.
 ## Routing behavior
 
 The first matching route wins. Only a user's instruction gets a decision: a tool loop keeps the instruction's model,
-and a subagent is decided on its own task. The private routes come before every move, so a private instruction is
-never moved up past the general level.
+and a subagent is decided on its own task. Titles and compactions take precedence over the private routes. Both private
+routes take precedence over effort moves.
 
 | Route | When | Where it goes |
 | --- | --- | --- |
@@ -72,8 +69,8 @@ choice, `strong.1` its second model.
 | 6 | `strong` | high |
 | 7 | `max` | high |
 
-A wrong answer or a re-ask on the general level moves the session to the strong level, the first that can be in the
-cloud; "think harder" raises the effort first.
+A wrong answer, a re-ask or "think harder" moves one step up this ladder; on the general and
+strong levels the effort rises from low to high before the level changes.
 
 Examples:
 
@@ -92,11 +89,14 @@ Examples:
 
 ## Data handling and safety
 
-The decision model runs inside the Router and reads each instruction once. An instruction with personal or
-confidential data, or one whose previous turn had it, stays on the lower levels, and so does every instruction when
-the decision model gives no reading. Only the strong and max levels can leave your machines, when cloud models are
-bound to them, and only for work that is not private. Routing memory keeps labels, counts and hashes of a session, never what anyone wrote, and expires when
-the session goes idle.
+The decision model runs inside the Router and reads each instruction once. Requests that match the private or
+private-hard route start on general. Session titles and compactions can match earlier routes, which use the free-tier pool
+and fast level respectively. Compactions can carry earlier conversation. Closed Models recommends hosted models for
+general. A hosted binding sends requests to its provider.
+
+A continuation can match a private route when the current instruction has a privacy signal or confidentiality cue.
+A later turn the Router reads as non-private can carry the earlier conversation to a higher level, even on the same subject.
+Routing memory keeps labels, counts and hashes of a session, never what anyone wrote, and expires when the session goes idle.
 
 ## Quick start
 
@@ -104,8 +104,8 @@ the session goes idle.
 vllm-sr serve --recipe private-assistant
 ```
 
-The Dashboard opens on the recipe's setup: connect your local models, and a cloud provider if you want one for hard
-work, keep or replace the recommended ones for each level, test them and activate. Then connect your agent, for example
+The Dashboard opens on the recipe's setup: connect your models, local or from a cloud provider, keep or replace
+the recommended ones for each level, test them and activate. Then connect your agent, for example
 `vllm-sr connect claude-code --check`.
 
 ## Evaluation

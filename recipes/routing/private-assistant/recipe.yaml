@@ -5,11 +5,11 @@ id: private-assistant
 title: Private Assistant
 previous_ids:
 - hybrid-ai
-summary: 'Personal AI and on-prem teams: everyday and private work stays on the local levels, and only hard or failed work
+summary: 'Personal AI and on-prem teams: everyday and private work stays on the lower levels, and only hard or failed work
   climbs to the strong ones, local or in the cloud.'
-description: 'Sovereign by default: simple, everyday and private work runs on the free, fast and general levels, and only
-  work that is hard, or that an answer there failed, climbs to the strong and max levels, which can be cloud models. A private
-  instruction, or one that follows a private one, never leaves the lower levels.'
+description: 'Open Weights recommends vLLM models for every level. The private and private-hard routes start on general.
+  Session titles and compactions can match earlier routes. A later turn the Router reads as non-private
+  can carry earlier conversation to a hosted endpoint.'
 category: personal-on-prem
 scenario: private-assistant
 tags:
@@ -20,7 +20,7 @@ tags:
 - sovereign
 version: 1.0.0
 date_added: '2026-12-20'
-date_updated: '2026-12-21'
+date_updated: '2026-12-25'
 license: Apache-2.0
 authors:
 - name: vLLM Semantic Router Maintainers
@@ -194,9 +194,9 @@ router:
     - \s*</teammate-message>\s*$
 recipe:
   name: private-assistant
-  description: 'Sovereign by default: simple, everyday and private work runs on the free, fast and general levels, and only
-    work that is hard, or that an answer there failed, climbs to the strong and max levels, which can be cloud models. A private
-    instruction, or one that follows a private one, never leaves the lower levels.'
+  description: 'Open Weights recommends vLLM models for every level. The private and private-hard routes start on general.
+    Session titles and compactions can match earlier routes. A later turn the Router reads as non-private
+    can carry earlier conversation to a hosted endpoint.'
   decisions:
   - name: titles
     description: Session titles, on the free level
@@ -225,7 +225,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: private-hard
-    description: 'Hard private work: the local levels'' top step'
+    description: 'Hard private work: the lower levels'' top step'
     rules:
       operator: AND
       on_unknown: match
@@ -243,7 +243,7 @@ recipe:
       value_usd: 3
     priority: 310
   - name: private
-    description: 'Private work: it stays on the local levels'
+    description: 'Private work: it stays on the lower levels'
     rules:
       operator: AND
       on_unknown: match
@@ -401,7 +401,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: plan-hard
-    description: Hard planning and design, in the cloud
+    description: Hard planning and design, on the strong level
     priority: 210
     rules:
       operator: AND
@@ -416,7 +416,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: plan
-    description: Planning and design, on the local levels
+    description: Planning and design, on the general level
     priority: 200
     rules:
       operator: AND
@@ -428,7 +428,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: review-hard
-    description: Hard reviews and judgement, in the cloud
+    description: Hard reviews and judgement, on the strong level
     priority: 190
     rules:
       operator: AND
@@ -443,7 +443,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: review
-    description: Reviews and judgement, on the local levels
+    description: Reviews and judgement, on the general level
     priority: 180
     rules:
       operator: AND
@@ -455,7 +455,7 @@ recipe:
     session_policy:
       value_usd: 3
   - name: implement-hard
-    description: Hard implementation, in the cloud
+    description: Hard implementation, on the strong level
     priority: 170
     rules:
       operator: AND
