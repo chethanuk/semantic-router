@@ -13,14 +13,14 @@ on:
         default: v0.4
         type: string
       issue_limit:
-        description: Maximum open issues to fetch
+        description: Maximum open issues to fetch (empty = all)
         required: false
-        default: "500"
+        default: ""
         type: string
       pr_limit:
-        description: Maximum open pull requests to fetch
+        description: Maximum open pull requests to fetch (empty = all)
         required: false
-        default: "300"
+        default: ""
         type: string
 
 permissions:
@@ -50,8 +50,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAINTAINER_BOARD_OUTPUT_DIR: ${{ runner.temp }}/maintainer-board
           MAINTAINER_BOARD_MILESTONE: ${{ inputs.milestone || 'v0.4' }}
-          MAINTAINER_BOARD_ISSUE_LIMIT: ${{ inputs.issue_limit || '100' }}
-          MAINTAINER_BOARD_PR_LIMIT: ${{ inputs.pr_limit || '50' }}
+          MAINTAINER_BOARD_ISSUE_LIMIT: ${{ inputs.issue_limit }}
+          MAINTAINER_BOARD_PR_LIMIT: ${{ inputs.pr_limit }}
         run: bash tools/agent/scripts/run_maintainer_board_ci.sh
 
       - name: Upload maintainer board artifacts
