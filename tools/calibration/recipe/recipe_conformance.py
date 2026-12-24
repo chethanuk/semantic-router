@@ -45,6 +45,13 @@ from recipe_metadata_schema import (
     load_recipe_metadata_document,
     validate_recipe_metadata_schema,
 )
+from recipe_report_compare import (
+    build_provenance,
+    compare_reports,
+    load_reports,
+    merge_provenance,
+    read_router,
+)
 from router_calibration_evaluation import (
     EVALUATION_SCOPES,
     materialize_probe_messages,
@@ -849,6 +856,7 @@ def command_eval(args: argparse.Namespace) -> int:
             )
         selected = shard_probes(probes, count)[index]
         output_dir = output_dir / "shards" / str(index)
+    router = read_router(args.router_url)
     evaluation = evaluate_probes(
         args.router_url,
         probes,
@@ -867,7 +875,12 @@ def command_eval(args: argparse.Namespace) -> int:
         partial=selected is not None,
     )
     write_recipe_report(
-        output_dir, asdict(inventory), manifest, evaluation, tag_acceptance
+        output_dir,
+        asdict(inventory),
+        manifest,
+        evaluation,
+        tag_acceptance,
+        build_provenance(probes, evaluation["results"], args.router_url, router),
     )
     print(
         json.dumps(
@@ -957,11 +970,16 @@ def write_recipe_report(
     manifest: dict[str, Any],
     evaluation: dict[str, Any],
     tag_acceptance: dict[str, Any],
+    provenance: dict[str, Any] | None = None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     write_json(
         output_dir / "eval-report.json",
-        {"inventory": inventory, "evaluation": evaluation},
+        {
+            "inventory": inventory,
+            "provenance": provenance,
+            "evaluation": evaluation,
+        },
     )
     summary = render_markdown_summary(manifest, evaluation, evaluation, None, None)
     summary = summary.rstrip() + "\n\n" + render_tag_acceptance_markdown(tag_acceptance)
@@ -1018,7 +1036,12 @@ def merge_probe_shards(report_root: Path) -> list[str]:
             evaluation, manifest, list(order), entrypoints, partial=False
         )
         write_recipe_report(
-            shards_dir.parent, inventory, manifest, evaluation, tag_acceptance
+            shards_dir.parent,
+            inventory,
+            manifest,
+            evaluation,
+            tag_acceptance,
+            merge_provenance(reports),
         )
         merged.append(shards_dir.parent.name)
     return merged
@@ -1042,6 +1065,14 @@ def command_report_all(args: argparse.Namespace) -> int:
         source_args.output_dir = args.output_dir / source.report_subdir
         result = max(result, command_report(source_args))
     return result
+
+
+def command_compare(args: argparse.Namespace) -> int:
+    comparison = compare_reports(load_reports(args.base), load_reports(args.candidate))
+    print(json.dumps(comparison, indent=2, ensure_ascii=False))
+    # Route changes are the answer, not a failure; anything left out is.
+    nothing = not comparison["totals"]["compared"]
+    return 1 if nothing or comparison["excluded"] or comparison["incompatible"] else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1118,6 +1149,13 @@ def build_parser() -> argparse.ArgumentParser:
     report = subparsers.add_parser("report")
     report.set_defaults(func=command_report)
     subparsers.add_parser("report-all").set_defaults(func=command_report_all)
+
+    compare = subparsers.add_parser(
+        "compare", help="show which probes route differently between two report sets"
+    )
+    compare.add_argument("base", type=Path)
+    compare.add_argument("candidate", type=Path)
+    compare.set_defaults(func=command_compare)
     return parser
 
 

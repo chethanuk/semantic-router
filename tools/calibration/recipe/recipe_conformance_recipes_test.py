@@ -191,6 +191,7 @@ class RoutingRecipeConformanceTest(unittest.TestCase):
                     patch.object(
                         conformance, "evaluate_probes", return_value=evaluation
                     ),
+                    patch("recipe_report_compare.http_json", return_value=(503, None)),
                     patch.object(
                         conformance,
                         "evaluate_live_tag_policy",
