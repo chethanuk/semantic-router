@@ -79,3 +79,11 @@ python3 recipes/tools/check.py              # schemas, cross-references, probes 
 python3 recipes/tools/build.py dsl --check  # every recipe.dsl is current (needs bin/sr-dsl: make build-sr-dsl)
 python3 recipes/tools/build.py bundles      # five-file bundles for recipe conformance's live probes
 ```
+
+To see which probes change route when the decision model changes, keep each run's reports in its own `--output-dir` (if you probed in shards, merge them first: `report` for that directory, `report-all` for one directory per recipe source), then compare the two directories:
+
+```bash
+python3 tools/calibration/recipe/recipe_conformance.py compare <before> <after>
+```
+
+Run the probes with the router's management API reachable: a report records the backends in the router's saved config, and a value written as `$VAR` is compared by name only. Set `VSR_MGMT_TOKEN` if the API needs a token. The decision model must be a `model_runtime` deployment without fallbacks. `compare` reads the saved reports only and does not check that rules or thresholds are unchanged: it relies on the recipe version. Recipes whose version or backend bindings differ, reports that lack this provenance, and probes that failed, are missing or whose input changed, are listed separately and left out of the totals; the command then exits 1.

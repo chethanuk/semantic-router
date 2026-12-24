@@ -268,6 +268,7 @@ class EvaluationScopeTest(unittest.TestCase):
                     conformance, "evaluate_probes", return_value=evidence
                 ) as run,
                 mock.patch("builtins.print"),
+                mock.patch("recipe_report_compare.http_json", return_value=(503, None)),
             ):
                 self.assertEqual(conformance.command_eval(args), 0)
             self.assertEqual(run.call_args.kwargs["scope"], "policy")
