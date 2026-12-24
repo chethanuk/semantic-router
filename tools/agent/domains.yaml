@@ -201,6 +201,7 @@ domains:
     owner: router-core
     paths:
       - src/semantic-router/**
+      - tools/linter/go/**
       - config/**
       - tools/codegen/configschema/**
       - tools/codegen/headers/**

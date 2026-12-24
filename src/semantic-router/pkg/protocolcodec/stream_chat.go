@@ -277,7 +277,7 @@ func (decoder *chatStreamDecoder) pushFrame(frame []byte) ([]llmprotocol.Event, 
 	var diagnostics llmprotocol.Diagnostics
 	decoder.appendStreamUnknownFields(&diagnostics, llmprotocol.OpenAIChatV1, unknownFields)
 	decoder.toolIndexes.assign(parsed.Data, chunk.Choices)
-	if err := validateChatStreamChunk(chunk); err != nil {
+	if err = validateChatStreamChunk(chunk); err != nil {
 		return nil, diagnostics, err
 	}
 	if normalizeErr := normalizeChatStreamChoices(chunk.Choices, decoder.policy); normalizeErr != nil {
@@ -299,7 +299,7 @@ func (decoder *chatStreamDecoder) pushFrame(frame []byte) ([]llmprotocol.Event, 
 		diagnostics = decoder.appendProviderChunkDiagnostics(chunk, diagnostics)
 		return nil, diagnostics, nil
 	}
-	if err := decoder.observeProviderIdentity(chunk.ID, chunk.Model); err != nil {
+	if err = decoder.observeProviderIdentity(chunk.ID, chunk.Model); err != nil {
 		return nil, diagnostics, err
 	}
 	if chunk.Error != nil {

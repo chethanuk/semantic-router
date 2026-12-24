@@ -71,7 +71,7 @@ func (AnthropicMessagesCodec) DecodeResponse(body []byte, policy llmprotocol.Pol
 	if err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
-	if err := validateAnthropicResponseResource(wire); err != nil {
+	if err = validateAnthropicResponseResource(wire); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
 	unknownFields = append(unknownFields, anthropicContentUnknownFields(wire.Content, policy)...)

@@ -134,7 +134,7 @@ func (OpenAIResponsesCodec) DecodeResponse(body []byte, policy llmprotocol.Polic
 	if err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
-	if err := validateResponsesResponseResource(wire, false); err != nil {
+	if err = validateResponsesResponseResource(wire, false); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
 	unknownFields = append(unknownFields, responsesOutputUnknownFields(wire.Output, policy)...)
@@ -282,7 +282,7 @@ func decodeResponsesOutput(
 		if err != nil {
 			return nil, err
 		}
-		if err := validateResponsesOutputItemResource(itemBody, item, policy.Limits); err != nil {
+		if err = validateResponsesOutputItemResource(itemBody, item, policy.Limits); err != nil {
 			return nil, err
 		}
 		decoded, err := decodeResponsesOutputItem(item, index, policy, diagnostics)
@@ -396,7 +396,8 @@ func decodeResponsesReasoningOutput(
 	if err != nil {
 		return llmprotocol.OutputItem{}, err
 	}
-	output.Content = append(content, reasoning...)
+	content = append(content, reasoning...)
+	output.Content = content
 	encrypted, err := decodeResponsesEncryptedReasoning(item, policy, true)
 	if err != nil {
 		return llmprotocol.OutputItem{}, err
@@ -471,7 +472,7 @@ func (OpenAIResponsesCodec) EncodeResponse(response llmprotocol.Response, envelo
 	}
 	wire.OutputText = encodeResponsesOutputText(response.Output)
 	wire.Usage = encodeResponsesUsage(response.Usage)
-	if err := applyResponsesStopReason(&wire, response.StopReason, envelope.Format, policy, &diagnostics); err != nil {
+	if err = applyResponsesStopReason(&wire, response.StopReason, envelope.Format, policy, &diagnostics); err != nil {
 		return nil, diagnostics, err
 	}
 	body, err := marshalWire(wire)
@@ -554,9 +555,10 @@ func applyResponsesStopReason(
 	case llmprotocol.StopMaxTokens, llmprotocol.StopContextWindow, llmprotocol.StopContentFilter:
 		wire.Status = "incomplete"
 		reason := "max_output_tokens"
-		if stopReason == llmprotocol.StopContentFilter {
+		switch stopReason {
+		case llmprotocol.StopContentFilter:
 			reason = "content_filter"
-		} else if stopReason == llmprotocol.StopContextWindow {
+		case llmprotocol.StopContextWindow:
 			appendContextWindowProjection(diagnostics, policy, source, llmprotocol.OpenAIResponsesV1)
 		}
 		wire.IncompleteDetails = &struct {

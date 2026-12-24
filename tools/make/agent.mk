@@ -170,6 +170,8 @@ test-and-build-local: ## Reproduce the CI Test And Build job locally
 	@set -e; \
 	trap '$(MAKE) clean-redis >/dev/null 2>&1 || true; $(MAKE) clean-valkey >/dev/null 2>&1 || true; $(MAKE) stop-milvus >/dev/null 2>&1 || true; $(MAKE) stop-qdrant >/dev/null 2>&1 || true' EXIT; \
 	$(MAKE) check-go-mod-tidy; \
+	$(MAKE) harness-go-bootstrap; \
+	$(MAKE) go-lint; \
 	$(MAKE) helm-ci-validate HELM_NAMESPACE=test-namespace; \
 	python3 -m pip install -U "huggingface_hub[cli]" hf_transfer; \
 	$(MAKE) start-milvus; \

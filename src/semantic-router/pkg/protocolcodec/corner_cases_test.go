@@ -138,7 +138,7 @@ func TestBufferedBodyLimitIsInclusiveAcrossEveryProtocol(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, _, _, err := engine.DecodeRequest(format, body); err != nil {
+			if _, _, _, err = engine.DecodeRequest(format, body); err != nil {
 				t.Fatalf("request exactly at body limit was rejected: %v", err)
 			}
 			policy.Limits.BodyBytes--
@@ -158,7 +158,7 @@ func TestBufferedBodyLimitIsInclusiveAcrossEveryProtocol(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, _, _, err := engine.DecodeResponse(format, body); err != nil {
+			if _, _, _, err = engine.DecodeResponse(format, body); err != nil {
 				t.Fatalf("response exactly at body limit was rejected: %v", err)
 			}
 			policy.Limits.BodyBytes--

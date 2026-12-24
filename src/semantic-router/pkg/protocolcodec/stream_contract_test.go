@@ -270,9 +270,9 @@ func assertUnicodeByteSplitStream(t *testing.T, engine *Engine, target llmprotoc
 	}
 	var output bytes.Buffer
 	for _, value := range payload {
-		frames, _, _, err := stream.Push([]byte{value})
-		if err != nil {
-			t.Fatal(err)
+		frames, _, _, pushErr := stream.Push([]byte{value})
+		if pushErr != nil {
+			t.Fatal(pushErr)
 		}
 		for _, frame := range frames {
 			output.Write(frame)

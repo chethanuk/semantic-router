@@ -423,11 +423,9 @@ func (r *OpenAIRouter) finalizeProviderDispatchResponse(
 	if err := selectionRequestContext(ctx).Err(); err != nil {
 		return nil, err
 	}
-	if ctx != nil {
-		ctx.preparedDispatchReceipt = nil
-		ctx.finalAdmission = nil
-		ctx.admissionProposalModel = ""
-	}
+	ctx.preparedDispatchReceipt = nil
+	ctx.finalAdmission = nil
+	ctx.admissionProposalModel = ""
 	if response.GetImmediateResponse() != nil {
 		return response, nil
 	}

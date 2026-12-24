@@ -19,10 +19,10 @@ func (OpenAIChatCodec) DecodeResponse(body []byte, policy llmprotocol.Policy) (l
 	if reservedErr := rejectRouterExtensionFields(unknownFields); reservedErr != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, reservedErr
 	}
-	if err := validateChatResponseResource(wire); err != nil {
+	if err = validateChatResponseResource(wire); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
-	if err := validateChatExecutionMetadata(wire.SystemFingerprint); err != nil {
+	if err = validateChatExecutionMetadata(wire.SystemFingerprint); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, nil, err
 	}
 	response := decodeChatResponseEnvelope(wire)
@@ -53,10 +53,10 @@ func (OpenAIChatCodec) DecodeResponse(body []byte, policy llmprotocol.Policy) (l
 		appendProviderFieldOmission(&diagnostics, policy, llmprotocol.OpenAIChatV1, "time_info",
 			"provider serving timing metadata is not model output; a same-format replay forwards it unchanged")
 	}
-	if err := decodeChatChoices(wire, &response, policy); err != nil {
+	if err = decodeChatChoices(wire, &response, policy); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, diagnostics, err
 	}
-	if err := decodeChatResponseUsage(wire.Usage, &response, &diagnostics, policy); err != nil {
+	if err = decodeChatResponseUsage(wire.Usage, &response, &diagnostics, policy); err != nil {
 		return llmprotocol.Response{}, llmprotocol.Envelope{}, diagnostics, err
 	}
 	// A same-format encode may replay the response byte-for-byte. OpenRouter's

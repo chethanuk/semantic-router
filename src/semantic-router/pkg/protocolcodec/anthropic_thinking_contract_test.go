@@ -135,7 +135,7 @@ func TestAnthropicZeroMaxTokensIsProviderSpecific(t *testing.T) {
 		t.Fatal(err)
 	}
 	var wire anthropicRequestWire
-	if err := json.Unmarshal(encoded.Body, &wire); err != nil {
+	if err = json.Unmarshal(encoded.Body, &wire); err != nil {
 		t.Fatal(err)
 	}
 	if wire.MaxTokens == nil || *wire.MaxTokens != 0 {
@@ -149,7 +149,7 @@ func TestAnthropicZeroMaxTokensIsProviderSpecific(t *testing.T) {
 		t.Fatalf("Chat Completions should preserve a zero token limit: %v", err)
 	}
 	var chatWire chatRequestWire
-	if err := json.Unmarshal(chat.Body, &chatWire); err != nil {
+	if err = json.Unmarshal(chat.Body, &chatWire); err != nil {
 		t.Fatal(err)
 	}
 	if chatWire.MaxCompletionTokens == nil || *chatWire.MaxCompletionTokens != 0 {

@@ -145,7 +145,7 @@ func TestTransportErrorBodyLimitIsExactForEverySourceFormat(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := engine.TranslateTransportError(source, llmprotocol.OpenAIChatV1, body, nil); err != nil {
+			if _, err = engine.TranslateTransportError(source, llmprotocol.OpenAIChatV1, body, nil); err != nil {
 				t.Fatalf("body at the exact limit was rejected: %v", err)
 			}
 

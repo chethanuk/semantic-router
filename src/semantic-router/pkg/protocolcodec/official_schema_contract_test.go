@@ -279,7 +279,7 @@ func TestAnthropicThinkingDisableAndParallelToolPolicySurviveSemanticMutation(t 
 		t.Fatal(err)
 	}
 	var roundTrip anthropicRequestWire
-	if err := json.Unmarshal(encoded.Body, &roundTrip); err != nil {
+	if err = json.Unmarshal(encoded.Body, &roundTrip); err != nil {
 		t.Fatal(err)
 	}
 	assertDisabledAnthropicThinkingWire(t, &roundTrip, encoded.Body)
@@ -325,7 +325,7 @@ func TestOfficialAnthropicAdaptiveThinkingSurvivesSemanticMutation(t *testing.T)
 		t.Fatal(err)
 	}
 	var roundTrip anthropicRequestWire
-	if err := json.Unmarshal(encoded.Body, &roundTrip); err != nil {
+	if err = json.Unmarshal(encoded.Body, &roundTrip); err != nil {
 		t.Fatal(err)
 	}
 	if roundTrip.Thinking == nil || roundTrip.Thinking.Type != "adaptive" {
@@ -360,11 +360,11 @@ func TestAnthropicThinkingSignatureSurvivesResponseMutationOrFailsExplicitly(t *
 		t.Fatal(err)
 	}
 	var wire anthropicResponseWire
-	if err := json.Unmarshal(encoded.Body, &wire); err != nil {
+	if err = json.Unmarshal(encoded.Body, &wire); err != nil {
 		t.Fatal(err)
 	}
 	var content []anthropicContentWire
-	if err := json.Unmarshal(wire.Content, &content); err != nil {
+	if err = json.Unmarshal(wire.Content, &content); err != nil {
 		t.Fatal(err)
 	}
 	assertEncodedAnthropicThinkingSignature(t, content, encoded.Body)
