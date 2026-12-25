@@ -33,9 +33,31 @@ TRANSIENT_GH_ERRORS = (
     "503 Service Unavailable",
     "504 Gateway Timeout",
 )
+ISSUE_PAGE_SIZE = 100
 # GitHub answers 502 when one page of this query computes mergeStateStatus for
 # 100 pull requests, which is what gh pr list requests for a limit above 50.
 PULL_REQUEST_PAGE_SIZE = 25
+OPEN_ITEM_READS = 3
+ISSUE_QUERY = """
+query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    issues(
+      states: OPEN, first: $size, after: $cursor,
+      orderBy: {field: CREATED_AT, direction: DESC}
+    ) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url createdAt updatedAt
+        author { login }
+        milestone { title }
+        labels(first: 100) { nodes { name } }
+        assignees(first: 20) { nodes { login } }
+      }
+    }
+  }
+}
+"""
 PULL_REQUEST_QUERY = """
 query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
   repository(owner: $owner, name: $name) {
@@ -43,6 +65,7 @@ query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
       states: OPEN, first: $size, after: $cursor,
       orderBy: {field: CREATED_AT, direction: DESC}
     ) {
+      totalCount
       pageInfo { hasNextPage endCursor }
       nodes {
         number title url isDraft createdAt updatedAt
@@ -51,6 +74,15 @@ query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
         milestone { title }
         labels(first: 50) { nodes { name } }
         assignees(first: 20) { nodes { login } }
+        statusCheckRollup {
+          contexts(first: 100) {
+            pageInfo { hasNextPage }
+            nodes {
+              ... on CheckRun { name status conclusion }
+              ... on StatusContext { context state }
+            }
+          }
+        }
       }
     }
   }
@@ -119,26 +151,28 @@ def gh_json(args: list[str], attempts: int = 3) -> Any:
     raise SystemExit(1)
 
 
-def attach_pr_status_rollups(prs: list[dict[str, Any]]) -> None:
-    for pr in prs:
-        details = gh_json(
-            [
-                "pr",
-                "view",
-                str(pr["number"]),
-                "--json",
-                "statusCheckRollup",
-            ]
-        )
-        pr["statusCheckRollup"] = (details or {}).get("statusCheckRollup") or []
+def status_checks(pr: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return every check of a listed pull request; the list holds the first 100."""
+
+    if not pr.get("statusCheckRollup"):
+        return []
+    contexts = pr["statusCheckRollup"]["contexts"]
+    if not contexts["pageInfo"]["hasNextPage"]:
+        return contexts["nodes"]
+    details = gh_json(["pr", "view", str(pr["number"]), "--json", "statusCheckRollup"])
+    return (details or {}).get("statusCheckRollup") or []
 
 
-def list_open_pull_requests(limit: int) -> list[dict[str, Any]]:
-    """Return open pull requests newest first, one small page per request."""
+def read_open_items(
+    connection: str, query: str, page_size: int, limit: int | None
+) -> tuple[list[dict[str, Any]], int]:
+    """Read pages, newest first; return the items and how many there should be."""
 
-    pull_requests: list[dict[str, Any]] = []
+    items: dict[int, dict[str, Any]] = {}
+    expected: int | None = None
     cursor: str | None = None
-    while len(pull_requests) < limit:
+    while limit is None or len(items) < limit:
+        size = page_size if limit is None else min(page_size, limit - len(items))
         args = [
             "api",
             "graphql",
@@ -147,49 +181,71 @@ def list_open_pull_requests(limit: int) -> list[dict[str, Any]]:
             "-F",
             "name={repo}",
             "-F",
-            f"size={min(PULL_REQUEST_PAGE_SIZE, limit - len(pull_requests))}",
+            f"size={size}",
             "-f",
-            f"query={PULL_REQUEST_QUERY}",
+            f"query={query}",
         ]
         if cursor:
             args += ["-f", f"cursor={cursor}"]
-        page = gh_json(args)["data"]["repository"]["pullRequests"]
+        page = gh_json(args)["data"]["repository"][connection]
+        if expected is None:
+            expected = page["totalCount"]
+        seen = len(items)
         for node in page["nodes"]:
             node["labels"] = node["labels"]["nodes"]
             node["assignees"] = node["assignees"]["nodes"]
-            pull_requests.append(node)
-        if not page["pageInfo"]["hasNextPage"]:
+            items.setdefault(node["number"], node)
+        # Stop at a short page: reading on would hide the gap behind older items.
+        if len(items) - seen < size or not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]
+    expected = expected or 0
+    return list(items.values()), expected if limit is None else min(expected, limit)
+
+
+def list_open_items(
+    connection: str, query: str, page_size: int, limit: int | None
+) -> list[dict[str, Any]]:
+    """Return open items newest first, or exit when some are missing.
+
+    New items sort before the first page, so a read that matches the first
+    page's count is taken as complete. An item that closes or reopens during a
+    read can change the count, so any other read is repeated. One gap remains:
+    an old item reopened during a read can make up for a missing one.
+    """
+
+    for _ in range(OPEN_ITEM_READS):
+        items, expected = read_open_items(connection, query, page_size, limit)
+        if len(items) == expected:
+            return items
+    raise SystemExit(f"GitHub returned {len(items)} of {expected} open {connection}")
+
+
+def list_open_issues(limit: int | None = None) -> list[dict[str, Any]]:
+    return list_open_items("issues", ISSUE_QUERY, ISSUE_PAGE_SIZE, limit)
+
+
+def list_open_pull_requests(limit: int | None = None) -> list[dict[str, Any]]:
+    pull_requests = list_open_items(
+        "pullRequests", PULL_REQUEST_QUERY, PULL_REQUEST_PAGE_SIZE, limit
+    )
+    for pr in pull_requests:
+        pr["statusCheckRollup"] = status_checks(pr)
     return pull_requests
 
 
 def fetch_github_state(
-    policy: dict[str, Any],
-    issue_limit_override: int | None = None,
-    pr_limit_override: int | None = None,
+    issue_limit: int | None = None, pr_limit: int | None = None
 ) -> dict[str, Any]:
-    issue_limit = str(issue_limit_override or policy.get("default_issue_limit", 100))
-    pr_limit = pr_limit_override or policy.get("default_pr_limit", 50)
-    issues = gh_json(
-        [
-            "issue",
-            "list",
-            "--state",
-            "open",
-            "--limit",
-            issue_limit,
-            "--json",
-            "number,title,labels,milestone,assignees,createdAt,updatedAt,author,url",
-        ]
-    )
-    prs = list_open_pull_requests(int(pr_limit))
-    attach_pr_status_rollups(prs)
+    """Fetch every open issue and pull request unless a limit is given."""
+
+    issues = list_open_issues(issue_limit)
+    prs = list_open_pull_requests(pr_limit)
     milestones = gh_json(["api", "repos/{owner}/{repo}/milestones?state=open"])
     labels = gh_json(["label", "list", "--json", "name,description,color"])
     return {
-        "issues": issues or [],
-        "pull_requests": prs or [],
+        "issues": issues,
+        "pull_requests": prs,
         "milestones": milestones or [],
         "labels": labels or [],
     }
@@ -671,7 +727,7 @@ def handle_sync(args: argparse.Namespace) -> int:
     out_dir = output_dir(policy, args.output_dir)
     release_plan = resolve_repo_path(args.release_plan) if args.release_plan else None
     snapshot = build_snapshot(
-        fetch_github_state(policy, args.issue_limit, args.pr_limit),
+        fetch_github_state(args.issue_limit, args.pr_limit),
         policy,
         args.milestone,
     )
@@ -730,6 +786,13 @@ def resolve_repo_path(value: str) -> Path:
     return path
 
 
+def item_limit(value: str) -> int:
+    limit = int(value)
+    if limit < 1:
+        raise argparse.ArgumentTypeError(f"{limit} is below 1")
+    return limit
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -738,8 +801,8 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--milestone", default=None)
     sync.add_argument("--output-dir", default=None)
     sync.add_argument("--release-plan", default=None)
-    sync.add_argument("--issue-limit", type=int, default=None)
-    sync.add_argument("--pr-limit", type=int, default=None)
+    sync.add_argument("--issue-limit", type=item_limit, default=None)
+    sync.add_argument("--pr-limit", type=item_limit, default=None)
     sync.set_defaults(func=handle_sync)
 
     brief = subparsers.add_parser("brief")
