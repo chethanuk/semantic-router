@@ -258,6 +258,17 @@ domains:
     checks: [make test-semantic-router]
     verifications: [core]
 
+  # pkg/extproc composes the Software Engineering recipe and routes a session through it
+  # (software_engineering_recipe_session_test.go).
+  router-checked-recipes:
+    owner: router-core
+    paths:
+      - recipes/routing/software-engineering/**
+      - recipes/packs/closed-models.yaml
+      - recipes/tools/compose.py
+    checks: [make test-semantic-router]
+    verifications: [core]
+
   # The registry pins the Hub revisions that implicit model_runtime deployments serve.
   model-artifacts:
     owner: router-core
