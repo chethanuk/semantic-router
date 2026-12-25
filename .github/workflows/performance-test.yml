@@ -45,8 +45,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Cache pinned runtime models
-        uses: actions/cache@v4
+      - name: Restore pinned runtime models
+        id: models
+        uses: actions/cache/restore@v4
         with:
           path: .cache/model-runtime
           key: ${{ runner.os }}-perf-runtime-models-${{ hashFiles('src/semantic-router/pkg/config/registry.go', 'src/semantic-router/pkg/config/canonical_defaults.go', 'src/model-runtime/vllm_srun/registry/**') }}
@@ -232,3 +233,12 @@ jobs:
           path: |
             reports/
           retention-days: 30
+
+      # Scheduled runs only restore: uploading these archives each night never produced a later hit.
+      - name: Save pinned runtime models
+        if: github.event_name != 'schedule' && steps.models.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/model-runtime
+          key: ${{ steps.models.outputs.cache-primary-key }}
+        continue-on-error: true
