@@ -1,5 +1,6 @@
 // Router mode: the recipe link the CLI takes, and the steps a recipe page shows for one
 // selection. Pure, so the static HTML and the client render the same text.
+import { hardwareState } from "./hardware.js";
 
 export const SITE_URL = "https://recipes.vllm-sr.ai";
 export const ROUTER_PORT = 8899;
@@ -83,24 +84,38 @@ export function fitNote(dm, hw) {
     : `Needs ${fit.need} GiB, more than one ${fit.gpu} GPU has (${fit.perGpuGb} GB).`;
 }
 
+// Whether a decision model can be picked on this hardware: a build for its platform, verified or not,
+// and one GPU's memory.
+export function runsOn(dm, hw) {
+  return hardwareState(dm, hw).state !== "unsupported";
+}
+
 // The decision model a selection moves to when its hardware changes: the recipe's default for that
-// platform, else its default, else the largest model verified there that fits (on a CPU host, of
-// those sized for one), else any that fits.
+// platform, else its default, else the largest model verified there that runs (on a CPU host, of
+// those sized for one), else any that runs.
 export function decisionModelFor(data, hwId) {
   const hw = data.hardware[hwId];
   const platform = hw?.platform || "cpu";
   const models = Object.values(data.decisionModels);
-  const fits = (m) => memoryFit(m, hw).ok && (platform !== "cpu" || (m.memoryGib || 0) <= CPU_ROUTING_GIB);
+  const fits = (m) => runsOn(m, hw) && (platform !== "cpu" || (m.memoryGib || 0) <= CPU_ROUTING_GIB);
   const find = (id) => models.find((m) => m.id === id || m.slug === id);
   const defaults = data.recipe.decisionModelDefaults || {};
-  const byPlatform = [defaults[platform], defaults[platform === "cpu" ? "cpu" : "gpu"]].map(find).find((m) => m && memoryFit(m, hw).ok);
+  const byPlatform = [defaults[platform], defaults[platform === "cpu" ? "cpu" : "gpu"]].map(find).find((m) => m && runsOn(m, hw));
   if (byPlatform) return byPlatform.id;
   const general = find(data.recipe.defaultDecisionModel);
   if (general && fits(general)) return general.id;
   const ranked = (pool) => [...pool].sort((a, b) => (b.memoryGib || 0) - (a.memoryGib || 0))[0];
   const pick = ranked(models.filter((m) => fits(m) && m.platforms?.[platform] === "verified")) || ranked(models.filter(fits))
-    || ranked(models.filter((m) => memoryFit(m, hw).ok));
+    || ranked(models.filter((m) => runsOn(m, hw)));
   return pick?.id || models[0]?.id;
+}
+
+// The decision model asked for where it runs on the hardware, else the one to use there and the one
+// it replaces (switchedFrom).
+export function decisionModelOn(data, asked, hwId) {
+  if (asked && runsOn(data.decisionModels[asked], data.hardware[hwId])) return { dm: asked };
+  const dm = decisionModelFor(data, hwId);
+  return asked && dm !== asked ? { dm, switchedFrom: asked } : { dm };
 }
 
 // A request to the Router once its models are bound, on the recipe's own model name, with one of
@@ -154,6 +169,8 @@ export function connectStep(data, sel, { baseUrl }) {
 
 export function routerSteps(data, sel, origin = SITE_URL) {
   const link = recipeLink(origin, data, sel);
+  // No command for a decision model the hardware can't run.
+  if (!runsOn(data.decisionModels[sel.dm], data.hardware[sel.hw])) return { link, docker: [], kubernetes: [] };
   const recs = recommendations(data, sel.pack);
   const pack = data.packs[sel.pack];
   const connectTo = (baseUrl) => {
