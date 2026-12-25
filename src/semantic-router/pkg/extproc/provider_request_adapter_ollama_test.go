@@ -94,7 +94,7 @@ func TestOllamaShadowRequestCarriesOutputLimitAsMaxTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(body, &fields); err != nil {
+	if err = json.Unmarshal(body, &fields); err != nil {
 		t.Fatal(err)
 	}
 	if string(fields["max_tokens"]) != "8" {

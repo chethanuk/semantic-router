@@ -614,7 +614,7 @@ func filterChatUsageFrame(
 		return frame, true, true, true, nil, nil
 	}
 	var object map[string]json.RawMessage
-	if err := decodeProviderWire(parsed.Data, &object, llmprotocol.DefaultPolicy()); err != nil {
+	if err = decodeProviderWire(parsed.Data, &object, llmprotocol.DefaultPolicy()); err != nil {
 		return nil, false, true, false, nil, err
 	}
 	if raw, failed := object["error"]; failed && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
@@ -641,7 +641,7 @@ func filterChatUsageFrame(
 	}
 	var choices []json.RawMessage
 	if rawChoices, exists := object["choices"]; exists && !bytes.Equal(bytes.TrimSpace(rawChoices), []byte("null")) {
-		if err := json.Unmarshal(rawChoices, &choices); err != nil {
+		if err = json.Unmarshal(rawChoices, &choices); err != nil {
 			return nil, false, true, false, nil, llmprotocol.NewError(llmprotocol.ErrorUpstreamUnavailable, "invalid_chat_stream", "Chat stream choices are invalid", err)
 		}
 	}

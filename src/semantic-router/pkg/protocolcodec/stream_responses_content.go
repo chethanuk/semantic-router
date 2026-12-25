@@ -449,7 +449,7 @@ func (decoder *responsesStreamDecoder) finishResponsesContentPart(
 	if part != nil && part.Annotations != nil {
 		annotations = *part.Annotations
 	}
-	if !reflect.DeepEqual(state.annotations, annotations) && !(len(state.annotations) == 0 && len(annotations) == 0) {
+	if !reflect.DeepEqual(state.annotations, annotations) && (len(state.annotations) != 0 || len(annotations) != 0) {
 		return invalidProviderResponse("stream_content_annotations_mismatch", "Responses completed content part does not match streamed annotations")
 	}
 	state.partDone = true
@@ -534,7 +534,7 @@ func (decoder *responsesStreamDecoder) validateResponsesFinalPart(
 		return invalidProviderResponse("stream_item_content_mismatch", "Responses completed item content does not match streamed content")
 	}
 	annotations := responsesPartAnnotations(part)
-	if !reflect.DeepEqual(state.annotations, annotations) && !(len(state.annotations) == 0 && len(annotations) == 0) {
+	if !reflect.DeepEqual(state.annotations, annotations) && (len(state.annotations) != 0 || len(annotations) != 0) {
 		return invalidProviderResponse("stream_item_annotations_mismatch", "Responses completed item annotations do not match streamed annotations")
 	}
 	return nil

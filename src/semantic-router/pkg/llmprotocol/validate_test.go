@@ -548,8 +548,8 @@ func TestValidateProtocolErrorsRequireClosedCategoryAndMessage(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name+"/transport", func(t *testing.T) {
 			err := ValidateTransportError(TransportError{Error: test.error}, limits)
-			protocolError, ok := err.(*ProtocolError)
-			if !ok || protocolError.Code != test.code {
+			var protocolError *ProtocolError
+			if !errors.As(err, &protocolError) || protocolError.Code != test.code {
 				t.Fatalf("transport validation error = %T %v, want code %q", err, err, test.code)
 			}
 		})
@@ -559,8 +559,8 @@ func TestValidateProtocolErrorsRequireClosedCategoryAndMessage(t *testing.T) {
 				StopReason: StopError,
 				Error:      test.error,
 			}, limits)
-			protocolError, ok := err.(*ProtocolError)
-			if !ok || protocolError.Code != test.code {
+			var protocolError *ProtocolError
+			if !errors.As(err, &protocolError) || protocolError.Code != test.code {
 				t.Fatalf("response validation error = %T %v, want code %q", err, err, test.code)
 			}
 		})

@@ -768,7 +768,7 @@ func (r *OpenAIRouter) prepareFallbackCandidate(
 	if dispatch.profile.Delegated() {
 		// A candidate the request cannot pay for ends the chain before its
 		// call, and the request answers 401, as for the primary.
-		if _, err := principal.Delegated(ctx.TraceContext); err != nil {
+		if _, err = principal.Delegated(ctx.TraceContext); err != nil {
 			return nil, fallback.EvaluationResult{CanFallback: false}, err
 		}
 	}

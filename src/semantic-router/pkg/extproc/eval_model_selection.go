@@ -305,7 +305,7 @@ func (r *OpenAIRouter) selectEvalCandidate(
 		}
 		return unavailableLearningFallback(requestContext, defaultCandidate, method, "selector failed during dry-run")
 	}
-	if err := selection.ValidateSelectionResult(selectionContext, result); err != nil {
+	if err = selection.ValidateSelectionResult(selectionContext, result); err != nil {
 		if errors.Is(err, selection.ErrNoEligibleCandidates) {
 			return evalSelectionUnavailable(err.Error())
 		}

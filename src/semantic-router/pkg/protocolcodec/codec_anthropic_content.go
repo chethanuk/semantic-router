@@ -104,14 +104,14 @@ func decodeAnthropicContentBlock(
 	if err != nil {
 		return llmprotocol.Content{}, err
 	}
-	if err := validateAnthropicContentVariant(body, typeName, providerOutput); err != nil {
+	if err = validateAnthropicContentVariant(body, typeName, providerOutput); err != nil {
 		return llmprotocol.Content{}, err
 	}
 	citations, err := anthropicTextCitations(typeName, block.Citations)
 	if err != nil {
 		return llmprotocol.Content{}, err
 	}
-	if err := validateAnthropicContentExtensions(block, providerOutput); err != nil {
+	if err = validateAnthropicContentExtensions(block, providerOutput); err != nil {
 		return llmprotocol.Content{}, err
 	}
 	content, err := decodeAnthropicTypedContent(typeName, block, policy)
@@ -484,7 +484,7 @@ func validateAnthropicEncodableRequest(request llmprotocol.Request) error {
 			nil,
 		)
 	}
-	maxTokens := int64(defaultAnthropicMaxOutputTokens)
+	maxTokens := defaultAnthropicMaxOutputTokens
 	if request.Sampling.MaxOutputTokens != nil {
 		maxTokens = *request.Sampling.MaxOutputTokens
 	}

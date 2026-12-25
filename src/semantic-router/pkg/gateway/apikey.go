@@ -28,16 +28,6 @@ func newAPIKeys(keys []string) *apiKeys {
 	return out
 }
 
-// authorize reports whether r carries a valid key, removing the credential
-// headers when it does.
-func (k *apiKeys) authorize(r *http.Request) bool {
-	if !k.check(r) {
-		return false
-	}
-	k.strip(r)
-	return true
-}
-
 // check reports whether r carries a valid key and leaves the request as it is,
 // for a handler that forwards the request to one that checks the key itself.
 func (k *apiKeys) check(r *http.Request) bool {
