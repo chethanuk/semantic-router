@@ -60,6 +60,25 @@ export function recommendations(data, packId) {
     }));
 }
 
+const PRIVATE_DECISIONS = ["private", "private-hard"];
+const HOSTED_PROVIDERS = ["anthropic", "openai", "gemini"];
+
+// Where the style's composed recommendations put private requests, first choice first. A model the
+// pack does not place stays "unresolved"; the bindings the reader saves decide what is really used.
+export function privateRoutes(data, packId) {
+  const pack = data.packs[packId];
+  return (data.setups?.[packId]?.decisions || [])
+    .filter((d) => PRIVATE_DECISIONS.includes(d.name))
+    .map((d) => ({
+      name: d.name,
+      models: [...new Set(d.steps[0]?.recommended || [])].map((id) => {
+        const m = pack?.models[id] || { provider: null };
+        const destination = m.provider === "vllm" ? "self-run" : HOSTED_PROVIDERS.includes(m.provider) ? "hosted" : "unresolved";
+        return { ...m, id, destination };
+      }),
+    }));
+}
+
 // The decision models the docs size CPU routing for (vela3-fast takes 12 GiB) stay at or under
 // this; where a page opens on a CPU host.
 export const CPU_ROUTING_GIB = 16;
@@ -209,5 +228,5 @@ export function routerSteps(data, sel, origin = SITE_URL) {
     },
     ...connectTo(`http://<router-address>:${ROUTER_PORT}/v1`),
   ];
-  return { link, docker, kubernetes };
+  return { link, docker, kubernetes, privateRoutes: privateRoutes(data, sel.pack) };
 }
