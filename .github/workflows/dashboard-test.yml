@@ -42,7 +42,6 @@ jobs:
         with:
           path: |
             ~/.npm
-            dashboard/frontend/node_modules
           key: ${{ runner.os }}-node-dashboard-${{ hashFiles('dashboard/frontend/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-node-dashboard-
