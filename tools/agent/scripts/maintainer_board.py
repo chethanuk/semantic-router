@@ -160,7 +160,7 @@ def status_checks(pr: dict[str, Any]) -> list[dict[str, Any]]:
     if not contexts["pageInfo"]["hasNextPage"]:
         return contexts["nodes"]
     details = gh_json(["pr", "view", str(pr["number"]), "--json", "statusCheckRollup"])
-    return details["statusCheckRollup"]
+    return (details or {}).get("statusCheckRollup") or []
 
 
 def read_open_items(

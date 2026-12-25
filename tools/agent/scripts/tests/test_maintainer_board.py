@@ -71,6 +71,7 @@ class FakeGitHub:
         self.event = None  # Runs once per kind, before its second page.
         self.damage = None  # Alters every page after the first.
         self.labels = 1
+        self.empty_details = False  # `gh pr view` succeeds but prints nothing.
         self.changed: set[str] = set()
         self.requests = 0
 
@@ -78,6 +79,8 @@ class FakeGitHub:
         self.requests += 1
         if self.requests > self.request_limit:
             raise AssertionError("the board keeps asking for pages")
+        if self.empty_details and command[1:3] == ["pr", "view"]:
+            return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
         answer = self.answer(command[1:])
         if answer is None:
             return subprocess.CompletedProcess(command, 1, stdout="", stderr="failed")
@@ -376,6 +379,14 @@ class MaintainerBoardCoverageTests(unittest.TestCase):
         }
         want = dict(zip(numbers, [state for state, _ in cases], strict=True))
         self.assertEqual(states, want)
+
+    def test_sync_reports_unknown_checks_when_github_returns_no_details(self) -> None:
+        github = FakeGitHub(0, 1)
+        passed = {"name": "unit", "status": "COMPLETED", "conclusion": "SUCCESS"}
+        github.checks = {github.open["pullRequests"][0]: [passed] * 101}
+        github.empty_details = True
+        (pr,) = self.sync(github)["pull_requests"]
+        self.assertEqual(maintainer_board.check_state(pr), "unknown")
 
 
 if __name__ == "__main__":
