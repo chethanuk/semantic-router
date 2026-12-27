@@ -10,8 +10,8 @@ import { Logo } from "@/components/Logo";
 import { hardwareState } from "@/lib/hardware";
 import { modelLogo, modelTitle, providerLogo } from "@/lib/logos";
 import {
-  SITE_URL, configFile, decisionModelFor, fitNote, harnessVerified, memoryFit, recipePath, recipeQuery,
-  routerSteps, vllmRecipeUrl,
+  SITE_URL, configFile, decisionModelOn, fitNote, harnessVerified, recipePath, recipeQuery, routerSteps,
+  runsOn, vllmRecipeUrl,
 } from "@/lib/router";
 import { readQuery, routerSelection } from "@/lib/selection";
 
@@ -32,12 +32,12 @@ function styleMarks(data, packId) {
 
 export function RouterBuilder({ data, initial }) {
   const [sel, setSel] = useState(initial);
-  const [switched, setSwitched] = useState(null);
   useEffect(() => {
     const opened = routerSelection(data, readQuery(QUERY_KEYS));
     setSel(opened);
-    // A link with a style's old id: the address becomes the link with its new one.
-    if (opened.styleRenamedFrom) window.history.replaceState(null, "", `${recipePath(data.recipe.id)}?${recipeQuery(data, opened)}`);
+    // A link with a style's old id, or a decision model its hardware can't run: the address becomes
+    // the link to what opened.
+    if (opened.styleRenamedFrom || opened.switchedFrom) window.history.replaceState(null, "", `${recipePath(data.recipe.id)}?${recipeQuery(data, opened)}`);
   }, [data]);
 
   // Commands always carry the production link; the CLI reads only its path and query.
@@ -45,12 +45,9 @@ export function RouterBuilder({ data, initial }) {
   const choose = (patch) => {
     const next = { ...sel, ...patch };
     if (patch.pack) delete next.styleRenamedFrom;
-    setSwitched(null);
-    // New hardware the decision model doesn't fit moves it to one that does, and says so.
-    if (patch.hw && !memoryFit(data.decisionModels[next.dm], data.hardware[patch.hw]).ok) {
-      setSwitched({ from: data.decisionModels[next.dm]?.title, note: fitNote(data.decisionModels[next.dm], data.hardware[patch.hw]) });
-      next.dm = decisionModelFor(data, patch.hw);
-    }
+    if (patch.dm || patch.hw) delete next.switchedFrom;
+    // New hardware the decision model doesn't run on moves it to one that does, and says so.
+    if (patch.hw) Object.assign(next, decisionModelOn(data, next.dm, patch.hw));
     setSel(next);
     if (patch.target) return;
     window.history.replaceState(null, "", `${recipePath(data.recipe.id)}?${recipeQuery(data, next)}`);
@@ -58,11 +55,11 @@ export function RouterBuilder({ data, initial }) {
 
   const dm = data.decisionModels[sel.dm];
   const hw = data.hardware[sel.hw];
-  const fit = memoryFit(dm, hw);
   const state = hardwareState(dm, hw, data.hardware);
-  // Every decision model that fits the chosen hardware, by family.
+  const switchedFrom = data.decisionModels[sel.switchedFrom];
+  // Every decision model that runs on the chosen hardware, by family.
   const models = Object.values(data.decisionModels);
-  const fitting = models.filter((m) => memoryFit(m, hw).ok && hardwareState(m, hw, data.hardware).state !== "unsupported");
+  const fitting = models.filter((m) => runsOn(m, hw));
   const families = [...new Set(fitting.map((m) => m.family))].map((f) => ({ id: f, models: fitting.filter((m) => m.family === f) }));
   const harnessTiers = [
     { id: "command", label: "One command", ids: data.recipe.harnesses.filter((id) => data.harnesses[id]?.connect) },
@@ -117,7 +114,7 @@ export function RouterBuilder({ data, initial }) {
             <>
               <span>{dm?.description}</span>
               {fitNote(dm, hw) && <span className="block mt-1" aria-live="polite">{fitNote(dm, hw)}</span>}
-              {switched && <span className="block mt-1" aria-live="polite">Switched from {switched.from}: {switched.note}</span>}
+              {switchedFrom && <span className="block mt-1" aria-live="polite">Switched from {switchedFrom.title}: {hardwareState(switchedFrom, hw).reason}.</span>}
             </>
           }
         >
@@ -136,7 +133,7 @@ export function RouterBuilder({ data, initial }) {
             ))}
             {fitting.length < models.length && (
               <p className="text-[11px] text-muted-foreground">
-                {models.length - fitting.length} more need more memory than one {hw?.displayName} GPU has.
+                {models.length - fitting.length} more not supported on {hw?.displayName}.
               </p>
             )}
           </div>
@@ -189,6 +186,7 @@ export function RouterBuilder({ data, initial }) {
             onChange={(target) => choose({ target })}
           />
         </div>
+        {steps.length === 0 && <p className="text-[13px]" aria-live="polite">No decision model runs on {hw?.displayName}: choose other hardware.</p>}
         <ol className="space-y-4">
           {steps.map((step, i) => <Step key={step.id} n={i + 1} step={step} data={data} sel={sel} dm={dm} hw={hw} state={state} />)}
         </ol>
