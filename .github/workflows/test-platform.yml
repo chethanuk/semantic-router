@@ -40,7 +40,8 @@ jobs:
         with:
           go-version: "1.25"
           cache-dependency-path: '**/go.sum'
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: models
         with:
           path: models/
           key: ${{ runner.os }}-${{ fromJSON(inputs.batch).platform_id }}-models-${{ fromJSON(inputs.batch).id }}-${{ hashFiles('src/model-runtime/vllm_srun/registry/**', 'tools/ci/prepare_model_test_assets.py', 'tools/ci/run_model_tests.py') }}
@@ -70,3 +71,9 @@ jobs:
           path: .agent-harness/model-tests/${{ fromJSON(inputs.batch).id }}/
           include-hidden-files: true
           if-no-files-found: error
+      # Scheduled runs only restore: uploading these archives each night never produced a later hit.
+      - uses: actions/cache/save@v4
+        if: github.event_name != 'schedule' && steps.models.outputs.cache-hit != 'true'
+        with:
+          path: models/
+          key: ${{ steps.models.outputs.cache-primary-key }}
