@@ -519,9 +519,9 @@ func (c *Classifier) systemOneCalls(rules []askedRule, reading systemOneReading)
 			sections = reading.textSections(asked.rule.Input)
 		case len(chain) == 0 && !asked.rule.FullCoverage():
 			if asked.rule.Input.RendersText() {
-				sections := reading.textSections(asked.rule.Input)
-				budget, headShare := c.routingViewBudget(deployment, sectionTexts(sections)...)
-				state.State = boundedTextState(sections, budget, headShare)
+				viewSections := reading.textSections(asked.rule.Input)
+				budget, headShare := c.routingViewBudget(deployment, sectionTexts(viewSections)...)
+				state.State = boundedTextState(viewSections, budget, headShare)
 			} else {
 				budget, headShare := c.routingViewBudget(deployment, stateTexts(state)...)
 				state = boundedState(state, budget, headShare)

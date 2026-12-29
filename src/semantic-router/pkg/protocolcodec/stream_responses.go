@@ -337,7 +337,7 @@ func (decoder *responsesStreamDecoder) decodeResponsesWireFrame(
 	if wire.Type == "" {
 		wire.Type = eventType
 	}
-	if err := decoder.validateResponsesEventResource(wire, data); err != nil {
+	if err = decoder.validateResponsesEventResource(wire, data); err != nil {
 		return nil, diagnostics, err
 	}
 	events, eventDiagnostics, err := decoder.decodeResponsesEvent(wire, frame)

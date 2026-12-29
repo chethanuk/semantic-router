@@ -49,7 +49,6 @@ func runConcurrentProtocolMatrix(
 	for _, source := range builtinFormats {
 		for _, target := range builtinFormats {
 			for iteration := 0; iteration < iterations; iteration++ {
-				source, target, iteration := source, target, iteration
 				wait.Add(1)
 				go func() {
 					defer wait.Done()
@@ -119,7 +118,7 @@ func assertConcurrentTransportError(engine *Engine, source, target llmprotocol.W
 		return fmt.Errorf("decode %s to %s iteration %d: %w", source, target, iteration, err)
 	}
 	if decoded.TransportError.Error == nil || decoded.TransportError.Error.Message != message {
-		return fmt.Errorf("%s to %s iteration %d message = %+v, want %q", source, target, iteration, decoded.TransportError.Error, message)
+		return fmt.Errorf("%s to %s iteration %d message = %w, want %q", source, target, iteration, decoded.TransportError.Error, message)
 	}
 	return nil
 }

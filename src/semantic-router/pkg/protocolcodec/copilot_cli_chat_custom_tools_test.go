@@ -54,10 +54,10 @@ func TestCopilotToolLoopReachesOpenAIBackendsWithItsCustomTool(t *testing.T) {
 			t.Fatalf("turn %d to Chat: %v", turn+1, err)
 		}
 		var sent, dispatched copilotChatBody
-		if err := json.Unmarshal(body, &sent); err != nil {
+		if err = json.Unmarshal(body, &sent); err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(encoded.Body, &dispatched); err != nil {
+		if err = json.Unmarshal(encoded.Body, &dispatched); err != nil {
 			t.Fatal(err)
 		}
 		if !containsJSON(dispatched.Tools, copilotCustomTool(t, sent.Tools)) {

@@ -67,6 +67,20 @@ jobs:
       - name: Check Go modules and vet source
         run: make check-go-mod-tidy vet
 
+      - name: Resolve golangci-lint version
+        id: golangci_lint
+        working-directory: ${{ github.workspace }}
+        run: echo "version=v$(cat tools/linter/go/golangci-lint.version)" >> "$GITHUB_OUTPUT"
+
+      # Lints the router module under default build tags; pre-commit only sees changed files.
+      - name: Lint router source
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: ${{ steps.golangci_lint.outputs.version }}
+          install-mode: goinstall
+          working-directory: src/semantic-router
+          args: --timeout=15m --config=${{ github.workspace }}/tools/linter/go/.golangci.yml
+
       - name: Set up Python for the core harness
         uses: actions/setup-python@v5
         with:

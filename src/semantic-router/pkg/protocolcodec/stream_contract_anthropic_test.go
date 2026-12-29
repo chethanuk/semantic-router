@@ -66,7 +66,7 @@ func assertOfficialAnthropicStreamMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := decoder.Push(start); err != nil {
+	if _, _, err = decoder.Push(start); err != nil {
 		t.Fatalf("message_start: %v", err)
 	}
 	delta, err := encodeSSE("message_delta", map[string]any{
@@ -266,10 +266,10 @@ func TestStreamOutputAndContentLimitsAreIndependentAndExact(t *testing.T) {
 	state = newTestStreamState()
 	state.policy.Limits.ContentBlocks = 1
 	startTestStream(t, state)
-	if _, err := state.next(llmprotocol.Event{Type: llmprotocol.EventOutputItemStarted, ItemIndex: 0}); err != nil {
+	if _, err = state.next(llmprotocol.Event{Type: llmprotocol.EventOutputItemStarted, ItemIndex: 0}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := state.next(llmprotocol.Event{
+	if _, err = state.next(llmprotocol.Event{
 		Type: llmprotocol.EventOutputTextDelta, ItemIndex: 0, ContentIndex: 0,
 		Delta: "a", Content: &llmprotocol.Content{Kind: llmprotocol.ContentText},
 	}); err != nil {

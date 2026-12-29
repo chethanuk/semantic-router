@@ -80,10 +80,10 @@ func newDecisionTrace(
 // FormatTrace returns a human-readable string representation of a decision trace.
 func FormatTrace(dt DecisionTrace) string {
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("Decision: %s (state=%s, matched=%v, confidence=%.3f",
-		dt.DecisionName, dt.State, dt.Matched, dt.Confidence))
+	fmt.Fprintf(&sb, "Decision: %s (state=%s, matched=%v, confidence=%.3f",
+		dt.DecisionName, dt.State, dt.Matched, dt.Confidence)
 	if dt.OnUnknown != "" {
-		sb.WriteString(fmt.Sprintf(", on_unknown=%s", dt.OnUnknown))
+		fmt.Fprintf(&sb, ", on_unknown=%s", dt.OnUnknown)
 	}
 	sb.WriteString(")\n")
 	if dt.RootTrace != nil {

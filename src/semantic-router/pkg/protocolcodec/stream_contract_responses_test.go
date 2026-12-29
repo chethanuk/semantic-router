@@ -335,7 +335,7 @@ func TestResponsesStreamSequenceNumbersAreRequiredAndContiguous(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, _, err := decoder.Push(first); err != nil {
+			if _, _, err = decoder.Push(first); err != nil {
 				t.Fatal(err)
 			}
 			second, err := encodeSSE("response.in_progress", map[string]any{

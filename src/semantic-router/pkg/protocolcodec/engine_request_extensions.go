@@ -51,13 +51,13 @@ func captureRequestExtensions(format llmprotocol.WireFormat, body []byte, policy
 	}
 	var kept []keptMember
 	for decoder.More() {
-		keyToken, err := decoder.Token()
-		if err != nil {
+		keyToken, keyErr := decoder.Token()
+		if keyErr != nil {
 			return nil, body, nil
 		}
 		key, _ := keyToken.(string)
 		var value json.RawMessage
-		if err := decoder.Decode(&value); err != nil {
+		if decodeErr := decoder.Decode(&value); decodeErr != nil {
 			return nil, body, nil
 		}
 		if !allowed[key] || declared[key] {

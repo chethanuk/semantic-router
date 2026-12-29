@@ -281,19 +281,20 @@ func (s *ClassificationAPIServer) writeRollbackSuccess(
 	statusCode := http.StatusOK
 	status := "success"
 	message := fmt.Sprintf("Rolled back to version %s. Router reload is active.", version)
-	if runtimeStatus == "pending" {
+	switch runtimeStatus {
+	case "pending":
 		statusCode = http.StatusAccepted
 		status = "accepted"
 		message = fmt.Sprintf("Rolled back to version %s on disk; runtime activation is pending. Poll /api/v1/config/hash until activation_status is active.", version)
-	} else if runtimeStatus == "persisted" {
+	case "persisted":
 		statusCode = http.StatusAccepted
 		status = "accepted"
 		message = fmt.Sprintf("Rolled back to version %s in the Kubernetes ConfigMap; it takes effect on the router's next restart.", version)
-	} else if runtimeStatus == "failed" {
+	case "failed":
 		statusCode = http.StatusServiceUnavailable
 		status = "activation_failed"
 		message = "The rollback is persisted, but runtime activation failed. Inspect activation and correct or roll back the persisted configuration."
-	} else if runtimeStatus == "unknown" {
+	case "unknown":
 		message = "The rollback is persisted; runtime activation could not be observed."
 	}
 	w.Header().Set("ETag", etag)

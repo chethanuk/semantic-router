@@ -303,7 +303,7 @@ func decodeImageGenerationStreamFixture(t *testing.T) llmprotocol.Response {
 		t.Fatal(err)
 	}
 	var input goldenCapabilityInput
-	if err := json.Unmarshal(body, &input); err != nil {
+	if err = json.Unmarshal(body, &input); err != nil {
 		t.Fatal(err)
 	}
 	if input.Stream == nil {

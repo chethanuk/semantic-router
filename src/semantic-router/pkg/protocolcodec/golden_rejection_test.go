@@ -235,7 +235,7 @@ func runRejectedTranslation(
 			return err
 		}
 		for _, chunk := range input.Chunks {
-			if _, _, _, err := stream.Push([]byte(chunk)); err != nil {
+			if _, _, _, err = stream.Push([]byte(chunk)); err != nil {
 				return err
 			}
 		}

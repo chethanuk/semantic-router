@@ -38,7 +38,7 @@ func TestConfigHashReportsExactCandidateFailureAndRecovery(t *testing.T) {
 			t.Fatalf("hash: %d %s", rr.Code, rr.Body.String())
 		}
 		var response configHashResponse
-		if err := json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
+		if err = json.Unmarshal(rr.Body.Bytes(), &response); err != nil {
 			t.Fatal(err)
 		}
 		return response

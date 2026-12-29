@@ -25,7 +25,7 @@ func TestSSEAndSemanticEventLimitsAreInclusive(t *testing.T) {
 	policy := llmprotocol.DefaultPolicy()
 	policy.Limits.Events = 2
 	state := newStartedStreamState(t, policy)
-	if _, err := state.next(llmprotocol.Event{Type: llmprotocol.EventProviderOpaque}); err != nil {
+	if _, err = state.next(llmprotocol.Event{Type: llmprotocol.EventProviderOpaque}); err != nil {
 		t.Fatalf("event exactly at limit was rejected: %v", err)
 	}
 	_, err = state.next(llmprotocol.Event{Type: llmprotocol.EventProviderOpaque})
@@ -49,7 +49,7 @@ func TestUTF8BOMIsAcceptedOnlyAtTheStartOfAnSSEStream(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, _, _, err := stream.Push(append(append([]byte(nil), bom...), payload[:boundary]...)); err != nil {
+				if _, _, _, err = stream.Push(append(append([]byte(nil), bom...), payload[:boundary]...)); err != nil {
 					t.Fatalf("leading UTF-8 BOM was rejected: %v", err)
 				}
 				late := append(append([]byte(nil), bom...), payload[boundary:]...)
@@ -114,20 +114,20 @@ func TestStreamToolArgumentsAreBoundedAtEveryLifecycleStage(t *testing.T) {
 	assertProtocolError(t, err, llmprotocol.ErrorUpstreamUnavailable, "tool_arguments_limit")
 
 	state = newState(7, 7)
-	if _, err := state.next(start(`{"x":1}`)); err != nil {
+	if _, err = state.next(start(`{"x":1}`)); err != nil {
 		t.Fatalf("tool arguments exactly at both limits were rejected: %v", err)
 	}
-	if _, err := state.next(llmprotocol.Event{
+	if _, err = state.next(llmprotocol.Event{
 		Type: llmprotocol.EventOutputItemCompleted, ItemIndex: 0, ItemID: "item_1",
 	}); err != nil {
 		t.Fatalf("tool arguments exactly at both limits could not complete: %v", err)
 	}
 
 	state = newState(6, 64)
-	if _, err := state.next(start(`{}`)); err != nil {
+	if _, err = state.next(start(`{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := state.next(llmprotocol.Event{
+	if _, err = state.next(llmprotocol.Event{
 		Type: llmprotocol.EventToolCallDelta, ItemIndex: 0,
 		ToolCall: &llmprotocol.ToolCall{ID: "call_1", Name: "lookup", Arguments: `{"x"`},
 	}); err != nil {
@@ -144,7 +144,7 @@ func TestStreamToolArgumentsAreBoundedAtEveryLifecycleStage(t *testing.T) {
 	assertProtocolError(t, err, llmprotocol.ErrorUpstreamUnavailable, "tool_arguments_limit")
 
 	state = newState(6, 64)
-	if _, err := state.next(start("")); err != nil {
+	if _, err = state.next(start("")); err != nil {
 		t.Fatal(err)
 	}
 	_, err = state.next(llmprotocol.Event{
@@ -154,7 +154,7 @@ func TestStreamToolArgumentsAreBoundedAtEveryLifecycleStage(t *testing.T) {
 	assertProtocolError(t, err, llmprotocol.ErrorUpstreamUnavailable, "tool_arguments_limit")
 
 	state = newState(64, 6)
-	if _, err := state.next(start("")); err != nil {
+	if _, err = state.next(start("")); err != nil {
 		t.Fatal(err)
 	}
 	_, err = state.next(llmprotocol.Event{
@@ -177,7 +177,7 @@ func TestStreamIdentitiesAreBoundedAndUnique(t *testing.T) {
 	assertProtocolError(t, err, llmprotocol.ErrorUpstreamUnavailable, "stream_model_limit")
 
 	state = newStartedStreamState(t, policy)
-	if _, err := state.next(llmprotocol.Event{
+	if _, err = state.next(llmprotocol.Event{
 		Type: llmprotocol.EventOutputItemStarted, ItemIndex: 0, ItemID: "item_1",
 		Content: &llmprotocol.Content{Kind: llmprotocol.ContentText},
 	}); err != nil {
@@ -190,7 +190,7 @@ func TestStreamIdentitiesAreBoundedAndUnique(t *testing.T) {
 	assertProtocolError(t, err, llmprotocol.ErrorUpstreamUnavailable, "duplicate_stream_item_id")
 
 	state = newStartedStreamState(t, policy)
-	if _, err := state.next(llmprotocol.Event{
+	if _, err = state.next(llmprotocol.Event{
 		Type: llmprotocol.EventOutputItemStarted, ItemIndex: 0, ItemID: "item_1",
 		ToolCall: &llmprotocol.ToolCall{ID: "call_1", Name: "lookup", Arguments: "{}"},
 	}); err != nil {
@@ -369,9 +369,10 @@ func TestEmptySSEDataIsNotSilentlyTreatedAsKeepaliveAcrossProtocolMatrix(t *test
 					t.Fatalf("comment keepalive changed: frames=%q events=%+v err=%v", frames, events, err)
 				}
 				eventLine := ""
-				if source == llmprotocol.OpenAIResponsesV1 {
+				switch source {
+				case llmprotocol.OpenAIResponsesV1:
 					eventLine = "event: response.created\n"
-				} else if source == llmprotocol.AnthropicMessagesV1 {
+				case llmprotocol.AnthropicMessagesV1:
 					eventLine = "event: message_start\n"
 				}
 				_, _, _, err = stream.Push([]byte(eventLine + "data:\n\n"))

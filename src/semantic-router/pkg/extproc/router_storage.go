@@ -67,9 +67,9 @@ func createResponseStore(cfg *config.RouterConfig) (responsestore.ResponseStore,
 		// A Redis store without an address or cluster of its own uses
 		// global.stores.redis.
 		if usesSharedRedis(cfg) {
-			client, err := redisconn.NewClient(cfg.SharedRedis, responseStoreRedisOptions(cfg.ResponseAPI.Redis))
-			if err != nil {
-				return nil, err
+			client, clientErr := redisconn.NewClient(cfg.SharedRedis, responseStoreRedisOptions(cfg.ResponseAPI.Redis))
+			if clientErr != nil {
+				return nil, clientErr
 			}
 			storeConfig.Client = client
 		}
