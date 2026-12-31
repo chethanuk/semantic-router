@@ -34,6 +34,7 @@ INPUTS = {
     "e2e/config/config.agent-smoke.cpu.yaml": ("cmd",),
     "e2e/profiles/dynamic-config/": ("pkg/k8s",),
     "deploy/": ("pkg/observability/metrics", "pkg/config", "pkg/modeldownload"),
+    "recipes/": ("pkg/extproc",),
     "e2e/": ("pkg/config",),
     "src/vllm-sr/cli/templates/": ("pkg/config",),
     # Cross-package fixture reads do not appear in Go's import graph.

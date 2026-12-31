@@ -358,6 +358,7 @@ class DomainRegistryTests(unittest.TestCase):
             "website/docs/api/cli.md": "make docs-cli-check",
             "config/fragments/signals/heuristic/keyword.yaml": "make docs-config-check",
             "website/docs/tutorials/signal/heuristic/keyword.md": "make docs-config-check",
+            "recipes/routing/software-engineering/recipe.yaml": "make test-semantic-router",
             "deploy/operator/api/v1alpha1/semanticrouter_types.go": "make docs-crd-check",
             "website/docs/api/crd-reference.md": "make docs-crd-check",
             "website/scripts/generate-contributor-rank.mjs": "make docs-community-check",
