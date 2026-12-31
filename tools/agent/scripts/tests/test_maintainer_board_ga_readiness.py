@@ -72,11 +72,12 @@ class MaintainerBoardGAReadinessTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         sleep.assert_called_once_with(1)
 
-    def pull_request_page(self, numbers, *, next_cursor=None) -> dict:
+    def pull_request_page(self, numbers, *, total=None, next_cursor=None) -> dict:
         return {
             "data": {
                 "repository": {
                     "pullRequests": {
+                        "totalCount": total or len(numbers),
                         "pageInfo": {
                             "hasNextPage": next_cursor is not None,
                             "endCursor": next_cursor,
@@ -87,6 +88,12 @@ class MaintainerBoardGAReadinessTests(unittest.TestCase):
                                 "title": f"pr {number}",
                                 "labels": {"nodes": [{"name": "bug"}]},
                                 "assignees": {"nodes": [{"login": "owner"}]},
+                                "statusCheckRollup": {
+                                    "contexts": {
+                                        "pageInfo": {"hasNextPage": False},
+                                        "nodes": [{"conclusion": "SUCCESS"}],
+                                    }
+                                },
                             }
                             for number in numbers
                         ],
@@ -95,22 +102,28 @@ class MaintainerBoardGAReadinessTests(unittest.TestCase):
             }
         }
 
-    def test_fetch_github_state_fetches_pr_status_rollups_separately(self) -> None:
-        policy = {"default_issue_limit": 100, "default_pr_limit": 50}
-
+    def test_fetch_github_state_reads_pr_status_rollups_from_the_list(self) -> None:
         with mock.patch.object(
             maintainer_board,
             "gh_json",
             side_effect=[
-                [],
+                {
+                    "data": {
+                        "repository": {
+                            "issues": {
+                                "totalCount": 0,
+                                "pageInfo": {"hasNextPage": False},
+                                "nodes": [],
+                            }
+                        }
+                    }
+                },
                 self.pull_request_page([12, 13]),
-                {"statusCheckRollup": [{"conclusion": "SUCCESS"}]},
-                {"statusCheckRollup": [{"conclusion": "FAILURE"}]},
                 [{"title": "v0.4"}],
                 [{"name": "bug"}],
             ],
         ) as gh_json:
-            state = maintainer_board.fetch_github_state(policy)
+            state = maintainer_board.fetch_github_state()
 
         self.assertEqual(
             state["pull_requests"],
@@ -127,22 +140,14 @@ class MaintainerBoardGAReadinessTests(unittest.TestCase):
                     "title": "pr 13",
                     "labels": [{"name": "bug"}],
                     "assignees": [{"login": "owner"}],
-                    "statusCheckRollup": [{"conclusion": "FAILURE"}],
+                    "statusCheckRollup": [{"conclusion": "SUCCESS"}],
                 },
             ],
         )
         pr_list_call = gh_json.call_args_list[1].args[0]
         pr_list_query = pr_list_call[pr_list_call.index("-f") + 1]
         self.assertIn("mergeStateStatus", pr_list_query)
-        self.assertNotIn("statusCheckRollup", pr_list_query)
-        self.assertEqual(
-            gh_json.call_args_list[2].args[0],
-            ["pr", "view", "12", "--json", "statusCheckRollup"],
-        )
-        self.assertEqual(
-            gh_json.call_args_list[3].args[0],
-            ["pr", "view", "13", "--json", "statusCheckRollup"],
-        )
+        self.assertIn("statusCheckRollup", pr_list_query)
 
     def test_pull_requests_are_listed_in_small_pages_up_to_the_limit(self) -> None:
         page_size = maintainer_board.PULL_REQUEST_PAGE_SIZE
@@ -153,8 +158,10 @@ class MaintainerBoardGAReadinessTests(unittest.TestCase):
             maintainer_board,
             "gh_json",
             side_effect=[
-                self.pull_request_page(first, next_cursor="after-first"),
-                self.pull_request_page(second),
+                self.pull_request_page(
+                    first, total=page_size + 2, next_cursor="after-first"
+                ),
+                self.pull_request_page(second, total=page_size + 2),
             ],
         ) as gh_json:
             pull_requests = maintainer_board.list_open_pull_requests(page_size + 2)

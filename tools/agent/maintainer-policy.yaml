@@ -1,8 +1,6 @@
 version: 1
 
 default_output_dir: .agent-harness/maintainer
-default_issue_limit: 500
-default_pr_limit: 300
 
 labels:
   help_wanted: help wanted

@@ -242,9 +242,10 @@ workflow invokes the reusable `.github/workflows/maintainer-board.yml`, which ca
   `proposed-actions.json`, and milestone notes
 
 The scheduled workflow does not label, comment on, or close issues or pull
-requests. It fetches the complete current queue by default (up to 500 issues
-and 300 PRs). `proposed-actions.json` is informational only in CI; use the
-local `apply` command after maintainer review when mutations are intended.
+requests. It fetches every open issue and pull request, and fails without a
+report when three reads in a row do not match GitHub's count.
+`proposed-actions.json` is informational only in CI; use the local `apply`
+command after maintainer review when mutations are intended.
 
 ## Intake Automation
 
